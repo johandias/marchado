@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Serviço local opcional do Machado.
+Serviço local opcional do Marchado.
 
 O site funciona inteiro sem ele. Quando este serviço está no ar, a página oferece as contas
 que exigem bibliotecas científicas (scipy, statsmodels) e a leitura direta do SQL Server (pyodbc).
@@ -371,7 +371,7 @@ ROTAS = {"/prever": prever, "/testes": testes, "/sql": sql}
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MachadoLocal/" + VERSAO
+    server_version = "MarchadoLocal/" + VERSAO
     timeout = 60  # conexão parada não prende a linha de execução
 
     def log_message(self, fmt, *args):
@@ -437,7 +437,7 @@ class Handler(BaseHTTPRequestHandler):
         if self._porteiro(corpo=True) is not True:
             return
         if self.path.split("?")[0] == "/desligar":
-            # Só a página do Machado chega aqui: o porteiro já conferiu Host e origem.
+            # Só a página do Marchado chega aqui: o porteiro já conferiu Host e origem.
             self._json(200, {"ok": True})
             print("\nDesligado pela página. O serviço de contas parou.", flush=True)
             return threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -477,7 +477,7 @@ def origem_valida(texto):
 
 def main():
     global PERMITIR_SQL
-    p = argparse.ArgumentParser(description="Serviço local opcional do Machado.")
+    p = argparse.ArgumentParser(description="Serviço local opcional do Marchado.")
     p.add_argument("--porta", type=int, default=8799)
     p.add_argument("--permitir-sql", action="store_true", help="habilita a rota /sql (consulta de leitura via pyodbc)")
     p.add_argument("--origem", action="append", type=origem_valida, default=[], metavar="URL", help="endereço de página autorizado, além de 127.0.0.1:8787 e localhost:8787; pode repetir")
@@ -489,7 +489,7 @@ def main():
         ORIGENS.add("null")
     srv = ThreadingHTTPServer(("127.0.0.1", a.porta), Handler)
     L = libs()
-    print("Machado: serviço local em http://127.0.0.1:%d" % a.porta)
+    print("Marchado: serviço local em http://127.0.0.1:%d" % a.porta)
     print("Bibliotecas: " + (", ".join("%s %s" % (k, v) for k, v in L.items() if v) or "nenhuma extra"))
     faltam = [k for k, v in L.items() if not v]
     if faltam:

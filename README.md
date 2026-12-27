@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
-    <img src="assets/logo-light.svg" alt="Machado" width="300">
+    <img src="assets/logo-light.svg" alt="Marchado" width="300">
   </picture>
 </p>
 
-Machado lê suas planilhas, descobre como elas se ligam, aponta o que há de relevante e faz previsões. Tudo é calculado no navegador: nenhum dado sai da máquina e nenhum número vem de um modelo de linguagem.
+Marchado lê suas planilhas, descobre como elas se ligam, aponta o que há de relevante e faz previsões. Tudo é calculado no navegador: nenhum dado sai da máquina e nenhum número vem de um modelo de linguagem.
 
 Duas extensões são opcionais e desligadas por padrão: um serviço local em Python, para as contas que exigem bibliotecas científicas e para ler o SQL Server, e o envio de um pacote codificado para uma IA externa, quando você quiser uma segunda leitura.
 
@@ -50,15 +50,19 @@ python3 python/machado_servico.py --permitir-sql  # habilita a consulta ao SQL S
 
 Ouve só em `127.0.0.1` e não envia nada para fora. Quando está no ar, aparecem seções extras: SARIMAX em Previsões (precisa de `statsmodels`), ANOVA, Levene e Shapiro-Wilk em Análises > Grupos (precisa de `scipy`) e a leitura do SQL Server em Dados (precisa de `pyodbc` e do driver ODBC). Sem o serviço, o site funciona igual e todo o cálculo continua no navegador.
 
+## Modo apresentação
+
+O botão **Modo apresentação** (na tela Achados) monta uma apresentação em tela cheia, estilo PowerPoint, com no máximo 5 slides: contexto da base (o que tem e o que explica), números importantes, correlações principais e conclusões. Tem navegador de slides na parte inferior, navegação por teclado e animações suaves.
+
 ## Levar os dados a uma IA (opcional)
 
-A tela **IA** monta um pacote com três partes: o dicionário das colunas, as instruções do que fazer e os dados. Você escolhe quais colunas saem com o valor original; as outras saem como rótulos (`ID_3_17`). A tabela que liga rótulo e valor nunca entra no pacote: fica na página e pode ser baixada à parte. Quando a resposta volta, o Machado troca os rótulos pelos nomes de verdade.
+A tela **IA** monta um pacote com três partes: o dicionário das colunas, as instruções do que fazer e os dados. Você escolhe quais colunas saem com o valor original; as outras saem como rótulos (`ID_3_17`). A tabela que liga rótulo e valor nunca entra no pacote: fica na página e pode ser baixada à parte. Quando a resposta volta, o Marchado troca os rótulos pelos nomes de verdade.
 
 Isto é **codificação, não criptografia**: números e datas deixados em claro continuam legíveis, e combinações raras podem identificar alguém. Enviar pela API é opcional; a chave fica guardada apenas neste navegador, e o envio tira os dados da sua máquina.
 
 ## Relações entre tabelas
 
-As ligações são sugeridas pelo nome e pelo conteúdo das colunas, e você pode mudar tudo. Se uma coluna não identifica a linha, o Machado procura uma chave com duas ou mais (por exemplo, `loja` + `mes`).
+As ligações são sugeridas pelo nome e pelo conteúdo das colunas, e você pode mudar tudo. Se uma coluna não identifica a linha, o Marchado procura uma chave com duas ou mais (por exemplo, `loja` + `mes`).
 
 Duas proteções evitam os erros comuns ao juntar tabelas:
 

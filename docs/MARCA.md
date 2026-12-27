@@ -12,7 +12,7 @@ Um machado de rachar lenha: cabo de madeira, cabeça vermelha esmaltada e fio de
 | `assets/logo-icon.svg` | Símbolo em bloco, para atalho |
 | `assets/favicon.svg` | Aba do navegador |
 
-- No logotipo, `machado` em minúsculas. Em texto corrido, Machado.
+- No logotipo, `marchado` em minúsculas. Em texto corrido, Marchado.
 - O nome está em curvas (Archivo, peso 800): abre igual sem a fonte instalada.
 - Deixe em volta um respiro de meia cabeça do machado. Tamanho mínimo do símbolo: 16 px.
 - Não aplicar sombra, brilho ou gradiente, e não trocar o vermelho.

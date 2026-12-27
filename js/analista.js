@@ -1,6 +1,6 @@
 "use strict";
 /* =========================================================================
-   Machado: analista
+   Marchado: analista
    A rede treinada ENTENDE (que coluna é esta, o que a pessoa quer) e ESCOLHE
    (que gráfico mostrar). Quem CALCULA é o motor estatístico que já existia:
    nenhum número que chega à pessoa sai da rede. Quando não sabe, diz que não sabe.
@@ -1067,7 +1067,7 @@
      lição volta exatamente ao que era. Ficam nomes de colunas, sentidos, escolhas e perguntas
      corrigidas. Linhas de dados nunca entram aqui. */
   const Mm = (A.memoria = {}), LIMITE = 600, TIPOS = ["coluna_sentido", "coluna_agg", "coluna_uso", "relacao", "medida_criada", "medida_removida", "grafico", "intencao_corrigida", "decisao", "tabela_criada", "ia_externa"], str = (v, n = 120) => String(v === undefined || v === null ? "" : v).slice(0, n);
-  const vazia = () => ({ formato: "machado-memoria", versao: 1, licoes: [] });
+  const vazia = () => ({ formato: "marchado-memoria", versao: 1, licoes: [] });
   const curto = nome => { const a = assinatura(nome); return a.length <= 4 || /^(coluna|campo|col|unnamed|field|column|var|dado|info|attr|valor x|item x|x+|z+)$/.test(a) ? "=" + R.norm(nome).trim() : a; };
   /** Sentido só pelo nome, para quando o evento chega sem a coluna ("vlr_frete" criada em outra planilha). */
   const sentidoNome = nome => { const mo = carregar(); if (!mo) return null; const p = R.prever(mo.sentido, R.nome(nome, A.DIM.nome)); return A.SENTIDOS[R.maior(p)]; };
@@ -1110,11 +1110,11 @@
   };
   Mm.desfazer = (mem, id) => { mem.licoes = mem.licoes.filter(l => l.id !== id); return mem; };
   Mm.apagar = mem => { const m = mem || vazia(); m.licoes = []; return m; };
-  Mm.exportar = mem => JSON.stringify({ formato: "machado-memoria", versao: 1, licoes: mem.licoes });
+  Mm.exportar = mem => JSON.stringify({ formato: "marchado-memoria", versao: 1, licoes: mem.licoes });
   /** Só aceita arquivo que este módulo reconheça por inteiro. */
   Mm.importar = function (json) {
-    let j = json; if (typeof json === "string") { try { j = JSON.parse(json); } catch { throw new Error("o arquivo de memória não é um JSON válido"); } } if (!j || j.formato !== "machado-memoria" || j.versao !== 1 || !Array.isArray(j.licoes)) throw new Error("este arquivo não é uma memória do Machado");
-    const ok = l => l && typeof l === "object" && /^l\d+$/.test(l.id) && TIPOS.includes(l.tipo) && typeof l.texto === "string" && l.texto.length < 400 && typeof l.quando === "string" && l.dados && typeof l.dados === "object" && JSON.stringify(l.dados).length < 3000 && valida(l); if (!j.licoes.every(ok)) throw new Error("o arquivo de memória tem lições que não reconheço. Nada foi importado"); if (new Set(j.licoes.map(l => l.id)).size !== j.licoes.length) throw new Error("o arquivo de memória tem lições repetidas"); return { formato: "machado-memoria", versao: 1, licoes: j.licoes.slice(-LIMITE).map(l => ({ id: l.id, quando: l.quando, tipo: l.tipo, texto: l.texto, dados: l.dados })) };
+    let j = json; if (typeof json === "string") { try { j = JSON.parse(json); } catch { throw new Error("o arquivo de memória não é um JSON válido"); } } if (!j || (j.formato !== "marchado-memoria" && j.formato !== "machado-memoria") || j.versao !== 1 || !Array.isArray(j.licoes)) throw new Error("este arquivo não é uma memória do Marchado");
+    const ok = l => l && typeof l === "object" && /^l\d+$/.test(l.id) && TIPOS.includes(l.tipo) && typeof l.texto === "string" && l.texto.length < 400 && typeof l.quando === "string" && l.dados && typeof l.dados === "object" && JSON.stringify(l.dados).length < 3000 && valida(l); if (!j.licoes.every(ok)) throw new Error("o arquivo de memória tem lições que não reconheço. Nada foi importado"); if (new Set(j.licoes.map(l => l.id)).size !== j.licoes.length) throw new Error("o arquivo de memória tem lições repetidas"); return { formato: "marchado-memoria", versao: 1, licoes: j.licoes.slice(-LIMITE).map(l => ({ id: l.id, quando: l.quando, tipo: l.tipo, texto: l.texto, dados: l.dados })) };
   };
   const valida = ({ tipo, dados: d }) => ({ coluna_sentido: () => typeof d.coluna === "string" && A.SENTIDOS.includes(d.sentido), coluna_agg: () => typeof d.coluna === "string" && !!D.AGGS[d.agg], coluna_uso: () => typeof d.coluna === "string" && typeof d.use === "boolean", relacao: () => Array.isArray(d.pares) && d.pares.every(p => p && typeof p.a === "string" && typeof p.b === "string"), medida_criada: () => d.medida && typeof d.medida.kind === "string" && d.sentidos && typeof d.sentidos === "object", medida_removida: () => d.medida && typeof d.medida.kind === "string", grafico: () => d.g && A.GRAFICOS.includes(d.g.type), intencao_corrigida: () => typeof d.texto === "string" && A.INTENCOES.includes(d.intencao), decisao: () => typeof d.tipo === "string" && Array.isArray(d.sentidos), tabela_criada: () => Array.isArray(d.por) && Array.isArray(d.sPor), ia_externa: () => typeof d.titulo === "string" && Array.isArray(d.colunas) && Array.isArray(d.sentidos) }[tipo] || (() => false))();
   Mm.licoes = mem => [...mem.licoes].reverse().map(({ id, quando, texto, tipo }) => ({ id, quando, texto, tipo }));
@@ -1167,7 +1167,7 @@
     }
     return out.sort((a, b) => b.aderencia - a.aderencia);
   };
-  /** Extrai lições analíticas estruturadas de respostas decodificadas (JSON do Machado, Markdown, HTML, Python, TXT, CSV). */
+  /** Extrai lições analíticas estruturadas de respostas decodificadas (JSON do Marchado, Markdown, HTML, Python, TXT, CSV). */
   A.extrairLicoesIA = function (texto, ctx, opcoes = {}) {
     const raw = String(texto || "").trim(); if (!raw) return [];
     const fonte = str(opcoes.fonte || "resposta", 60), origem = opcoes.origem === "arquivo" ? "arquivo" : "texto";
@@ -1195,7 +1195,7 @@
       const junto = `${t} ${e} ${a}`, cols = achaCols(junto);
       licoes.push({ tipo: "ia_externa", origem, fonte, titulo: t.slice(0, 110), explicacao: e.slice(0, 220), acao: a.slice(0, 180), colunas: cols, padrao: inferPadrao(junto), confianca });
     };
-    /* 1. Tenta JSON estruturado do Machado */
+    /* 1. Tenta JSON estruturado do Marchado */
     let j = null;
     try { j = JSON.parse(raw); } catch { const m = raw.match(/\{[\s\S]*\}/); if (m) { try { j = JSON.parse(m[0]); } catch {} } }
     if (j && typeof j === "object" && (Array.isArray(j.achados) || j.resumo || Array.isArray(j.riscos))) {

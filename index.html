@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Machado: análise de dados na sua máquina</title>
+  <title>Marchado: análise de dados na sua máquina</title>
   <meta name="description" content="Relaciona tabelas, encontra padrões e faz previsões no próprio navegador, sem enviar dados.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="style.css">
-  <script>try { const t = localStorage.getItem("machado-tema"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <script>try { const t = localStorage.getItem("marchado-tema") || localStorage.getItem("machado-tema"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
   <script defer src="lib/papaparse.min.js"></script>
   <script defer src="lib/xlsx.full.min.js"></script>
   <script defer src="js/stats.js"></script>
@@ -23,15 +23,16 @@
   <script defer src="js/ia.js"></script>
   <script defer src="js/python.js"></script>
   <script defer src="js/example.js"></script>
+  <script defer src="js/apresentacao.js"></script>
   <script defer src="js/analista-tela.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
   <header class="top">
-    <a class="brand" href="#dados" aria-label="Machado, ir para Dados">
+    <a class="brand" href="#dados" aria-label="Marchado, ir para Dados">
       <img src="assets/logo-mark.svg" alt="" width="44" height="44">
-      <div class="name"><h1>machado</h1><span class="tag">Análise de dados</span></div>
+      <div class="name"><h1>marchado</h1><span class="tag">Análise de dados</span></div>
     </a>
     <nav aria-label="Etapas">
       <a href="#dados">Dados</a>
@@ -53,6 +54,6 @@
   <footer>
     <p>Os arquivos são lidos e calculados neste navegador. Nada é enviado sem você pedir.</p>
   </footer>
-  <noscript><p class="notice">O Machado precisa de JavaScript para ler e calcular os dados.</p></noscript>
+  <noscript><p class="notice">O Marchado precisa de JavaScript para ler e calcular os dados.</p></noscript>
 </body>
 </html>

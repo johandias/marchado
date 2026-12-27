@@ -1,6 +1,6 @@
 "use strict";
 /* =========================================================================
-   Machado: aplicação
+   Marchado: aplicação
    Estado, navegação e telas. O cálculo mora em stats/data/insights.
    ========================================================================= */
 (function () {
@@ -120,7 +120,7 @@
   function example() { const te = new TextEncoder(); addTables(Object.entries(buildExample(S.rng)).flatMap(([n, s]) => D.parseFile(n, te.encode(s), { Papa, XLSX }))); }
   /** O que o site é, para quem chega sem contexto. */
   function purpose() {
-    node(`<section class="sheet purpose"><h2>Para que serve o Machado</h2><p class="lede">Uma ferramenta de análise de dados que roda inteira no seu navegador. Você traz a planilha ou o resultado da consulta; ele entende as colunas, liga as tabelas, mede, testa cada padrão contra o acaso, explica em português o que encontrou e projeta o que vem pela frente.</p>
+    node(`<section class="sheet purpose"><h2>Para que serve o Marchado</h2><p class="lede">Uma ferramenta de análise de dados que roda inteira no seu navegador. Você traz a planilha ou o resultado da consulta; ele entende as colunas, liga as tabelas, mede, testa cada padrão contra o acaso, explica em português o que encontrou e projeta o que vem pela frente.</p>
       <div class="three">
         <div><h3>Análise que conclui</h3><p>Distribuições, diferenças entre grupos, correlações com correção para múltiplos testes, agrupamentos, tendência, sazonalidade, registros fora do padrão, oito modelos de previsão testados no seu próprio histórico e estimativa supervisionada com validação cruzada. Cada achado vem com o tamanho do efeito, o quanto pode ser acaso e o que fazer a seguir.</p></div>
         <div><h3>Os dados ficam com você</h3><p>Não existe servidor, conta nem nuvem. O arquivo é lido e calculado nesta página, e fechar a aba apaga os dados. Ficam guardados neste navegador só o tema, as preferências que o Analista aprendeu com você e, se você salvar, a chave da IA externa. Funciona sem internet, inclusive abrindo o arquivo direto do disco. Quando você quiser a leitura de uma IA, a tela IA monta um pacote em que as colunas escolhidas viram rótulos; a tabela que liga rótulo e valor não vai junto, e a resposta é decodificada aqui.</p></div>
@@ -130,7 +130,7 @@
   }
   function dropZone(compact) {
     const e = node(compact ? `<div class="drop compact"><div class="row"><p>Solte mais arquivos aqui para juntar outras tabelas.</p><button type="button" data-a="file">Adicionar arquivos</button></div><input type="file" multiple hidden accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt,.json"></div>`
-      : `<div class="drop"><h2>Solte aqui suas planilhas</h2><p>Pode ser mais de uma. O Machado lê as tabelas, descobre como elas se ligam e mostra o que há de relevante nelas.</p><div class="row"><button type="button" class="main" data-a="file">Escolher arquivos</button><button type="button" data-a="ex">Abrir exemplo fictício com 4 tabelas</button></div><input type="file" multiple hidden accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt,.json"></div>`);
+      : `<div class="drop"><h2>Solte aqui suas planilhas</h2><p>Pode ser mais de uma. O Marchado lê as tabelas, descobre como elas se ligam e mostra o que há de relevante nelas.</p><div class="row"><button type="button" class="main" data-a="file">Escolher arquivos</button><button type="button" data-a="ex">Abrir exemplo fictício com 4 tabelas</button></div><input type="file" multiple hidden accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt,.json"></div>`);
     const inp = $("input", e); e.addEventListener("click", x => { const a = x.target.dataset.a; if (a === "file") inp.click(); if (a === "ex") example(); }); inp.addEventListener("change", () => { const f = [...inp.files]; inp.value = ""; if (f.length) readFiles(f); });
   }
   addEventListener("dragover", e => { e.preventDefault(); const d = $(".drop"); if (d) d.classList.add("over"); }); addEventListener("dragleave", e => { if (!e.relatedTarget) { const d = $(".drop"); if (d) d.classList.remove("over"); } });
@@ -287,10 +287,174 @@
   const statStrip = L => `<ul class="stats">${L.filter(x => x && x[1] !== undefined && x[1] !== null && x[1] !== "").map(([k, v]) => `<li><span>${esc(k)}</span> <b>${esc(String(v))}</b></li>`).join("")}</ul>`;
   /** Resumo executivo: o que foi encontrado, o que preocupa e por onde começar, antes dos achados um a um. */
   function resumo(t, F, Q) { node(`<div class="verdict lead-sum">${sumParts(t, F, Q).join("")}</div>`); }
+  /* ---------- Modo apresentação ---------- */
+  function openPresentation() {
+    if (!need()) return;
+    const t = ds();
+    const ctx = { t, S, D, A, Me, Dc, C, st, measures: st.measures || [], sourceLabel: st.source === "model" ? "Tabelas relacionadas" : (source() && source().name) || t.name };
+    const built = (typeof Apresentacao !== "undefined" && Apresentacao.montar) ? Apresentacao.montar(ctx) : { slides: [], nome: t.name };
+    const slides = built.slides || [];
+    if (!slides.length) return notice("Não foi possível montar a apresentação.", true);
+
+    let i = 0;
+    const overlay = document.createElement("div");
+    overlay.className = "apresentacao";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Apresentação dos achados");
+    overlay.innerHTML = `
+      <div class="ap-top">
+        <div class="ap-brand"><img src="assets/logo-mark.svg" alt=""><span>marchado</span><small>Modo apresentação</small></div>
+        <div class="ap-actions">
+          <span class="ap-counter" data-ap-counter></span>
+          <button type="button" class="ap-btn" data-ap-full>Tela cheia</button>
+          <button type="button" class="ap-btn primary" data-ap-close>Fechar</button>
+        </div>
+      </div>
+      <div class="ap-stage"><div class="ap-slide" data-ap-slide></div></div>
+      <div class="ap-nav">
+        <div class="ap-nav-row">
+          <button type="button" class="ap-nav-btn" data-ap-prev aria-label="Slide anterior">&#8249;</button>
+          <div class="ap-thumbs" data-ap-thumbs></div>
+          <button type="button" class="ap-nav-btn" data-ap-next aria-label="Próximo slide">&#8250;</button>
+        </div>
+      </div>`;
+    document.body.append(overlay);
+    document.body.style.overflow = "hidden";
+
+    const stage = overlay.querySelector("[data-ap-slide]");
+    const thumbs = overlay.querySelector("[data-ap-thumbs]");
+    const counter = overlay.querySelector("[data-ap-counter]");
+    const btnPrev = overlay.querySelector("[data-ap-prev]");
+    const btnNext = overlay.querySelector("[data-ap-next]");
+    const btnFull = overlay.querySelector("[data-ap-full]");
+    const btnClose = overlay.querySelector("[data-ap-close]");
+
+    function chartHTML(chart, h) {
+      if (!chart || !chart.spec) return "";
+      const H = h || 260;
+      const spec = { ...chart.spec, height: chart.spec.height || H, alt: chart.title || "Gráfico" };
+      let svg = "";
+      try { svg = C.draw(spec, 860).svg; } catch (e) { svg = `<p class="hint">Não foi possível renderizar este gráfico.</p>`; }
+      return `<div class="ap-chart"><h3>${esc(chart.title || "")}</h3>${chart.sub ? `<p>${esc(chart.sub)}</p>` : ""}<div class="ap-chart-plot">${svg}</div></div>`;
+    }
+
+    function renderSlide() {
+      const s = slides[i];
+      counter.textContent = `${i + 1} / ${slides.length}`;
+      btnPrev.disabled = i === 0;
+      btnNext.disabled = i === slides.length - 1;
+      thumbs.querySelectorAll(".ap-thumb").forEach((b, idx) => b.setAttribute("aria-current", idx === i ? "true" : "false"));
+      const activeThumb = thumbs.children[i];
+      if (activeThumb && activeThumb.scrollIntoView) activeThumb.scrollIntoView({ block: "nearest", inline: "nearest" });
+
+      let html = "";
+      if (s.kind === "cover") {
+        html = `<div class="ap-slide-inner">
+          <p class="ap-kicker">${esc(s.kicker)}</p>
+          <h2 class="ap-title">${esc(s.title)}</h2>
+          <p class="ap-lead">${esc(s.lead)}</p>
+          <div class="ap-cover-grid">${(s.meta||[]).map(m => `<div class="ap-meta"><span class="k">${esc(m.label)}</span><span class="v">${esc(m.value)}</span></div>`).join("")}</div>
+          <div class="ap-foot"><span>Marchado · análise local no navegador</span><span>${esc(new Date().toLocaleDateString("pt-BR"))}</span></div>
+        </div>`;
+      } else if (s.kind === "context") {
+        html = `<div class="ap-slide-inner">
+          <p class="ap-kicker">${esc(s.kicker)}</p>
+          <h2 class="ap-title">${esc(s.title)}</h2>
+          <p class="ap-lead">${esc(s.lead)}</p>
+          <div class="ap-body single" style="margin-top:22px">
+            <div class="ap-groups">${(s.grupos||[]).map(g => `<div class="ap-group"><h4>${esc(g.label)}</h4><ul>${g.items.map(it=>`<li>${esc(it)}</li>`).join("")}</ul></div>`).join("")}</div>
+          </div>
+          <div class="ap-foot"><span>${esc(s.note || "")}</span><span>Slide ${i+1}</span></div>
+        </div>`;
+      } else if (s.kind === "numbers") {
+        const kpis = (s.numbers||[]).map(n => `<div class="ap-kpi"><span class="k">${esc(n.label)}</span><span class="v">${esc(n.value)}</span><span class="n">${esc(n.note||"")}</span></div>`).join("");
+        html = `<div class="ap-slide-inner">
+          <p class="ap-kicker">${esc(s.kicker)}</p>
+          <h2 class="ap-title">${esc(s.title)}</h2>
+          <p class="ap-lead">${esc(s.lead)}</p>
+          <div class="ap-kpis">${kpis}</div>
+          <div class="ap-body single" style="margin-top:18px;grid-template-columns:1fr">${chartHTML(s.chart, 240)}</div>
+          <div class="ap-foot"><span>Indicadores calculados a partir da base carregada</span><span>Slide ${i+1}</span></div>
+        </div>`;
+      } else if (s.kind === "correlations") {
+        const items = (s.items||[]).length
+          ? `<div class="ap-corr-list">${s.items.map(it => `<div class="ap-corr"><div><strong>${esc(it.a)} × ${esc(it.b)}</strong><span>${esc(it.texto)}</span></div><div class="ap-pill">${esc(it.forca)}</div></div>`).join("")}</div>`
+          : `<div class="ap-card" style="margin-top:22px"><p>Nenhuma correlação forte se destacou com os critérios estatísticos usados. Isso sugere relações mais fracas ou mais complexas entre as variáveis.</p></div>`;
+        html = `<div class="ap-slide-inner">
+          <p class="ap-kicker">${esc(s.kicker)}</p>
+          <h2 class="ap-title">${esc(s.title)}</h2>
+          <p class="ap-lead">${esc(s.lead)}</p>
+          <div class="ap-body" style="grid-template-columns:${s.chart ? '1fr 1fr' : '1fr'}">
+            <div>${items}</div>
+            ${s.chart ? `<div>${chartHTML(s.chart, 260)}</div>` : ""}
+          </div>
+          <div class="ap-foot"><span>Correlação não implica causalidade</span><span>Slide ${i+1}</span></div>
+        </div>`;
+      } else if (s.kind === "conclusion") {
+        html = `<div class="ap-slide-inner">
+          <p class="ap-kicker">${esc(s.kicker)}</p>
+          <h2 class="ap-title">${esc(s.title)}</h2>
+          <p class="ap-lead">${esc(s.lead)}</p>
+          <div class="ap-conclusions">${(s.conclusoes||[]).map(c => `<div class="ap-conc"><div class="n">${c.n}</div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>${c.act ? `<p class="act">Próximo passo: ${esc(c.act)}</p>` : ""}</div>`).join("")}</div>
+          <div class="ap-foot"><span>${esc(s.foot||"")}</span><span>Marchado</span></div>
+        </div>`;
+      } else {
+        html = `<div class="ap-slide-inner"><p class="ap-kicker">Slide</p><h2 class="ap-title">${esc(s.title||"")}</h2><p class="ap-lead">${esc(s.lead||"")}</p></div>`;
+      }
+      stage.className = "ap-slide " + (s.kind === "cover" ? "ap-slide-cover" : "");
+      stage.innerHTML = html;
+    }
+
+    slides.forEach((s, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ap-thumb";
+      b.innerHTML = `<span class="n">Slide ${idx + 1}</span><span class="t">${esc(s.title || "")}</span>`;
+      b.addEventListener("click", () => { i = idx; renderSlide(); });
+      thumbs.append(b);
+    });
+
+    function go(delta) { const n = Math.max(0, Math.min(slides.length - 1, i + delta)); if (n !== i) { i = n; renderSlide(); } }
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      overlay.remove();
+      document.body.style.overflow = "";
+    }
+    async function toggleFull() {
+      try {
+        if (!document.fullscreenElement) { await (overlay.requestFullscreen ? overlay.requestFullscreen() : Promise.reject()); }
+        else { await document.exitFullscreen(); }
+      } catch (e) { notice("O navegador não permitiu entrar em tela cheia.", true); }
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+      else if (e.key === "Home") { e.preventDefault(); i = 0; renderSlide(); }
+      else if (e.key === "End") { e.preventDefault(); i = slides.length - 1; renderSlide(); }
+      else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFull(); }
+    }
+
+    btnPrev.addEventListener("click", () => go(-1));
+    btnNext.addEventListener("click", () => go(1));
+    btnClose.addEventListener("click", close);
+    btnFull.addEventListener("click", toggleFull);
+    overlay.addEventListener("click", e => { if (e.target === overlay.querySelector(".ap-stage")) go(1); });
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", () => { btnFull.textContent = document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia"; });
+
+    renderSlide();
+    // enter fullscreen automatically as requested
+    toggleFull();
+  }
+
   V.achados = function () {
     if (!need()) return; const t = ds(), wait = node(`<p class="muted" role="status">Procurando padrões em ${lin(t.n)}.</p>`);
     setTimeout(() => { if (!wait.isConnected) return; const F = memo(t, "find", () => A.findings(t)), Q = memo(t, "qual", () => A.quality(t)); wait.remove(); const cats = [...new Set(F.map(f => f.cat))], cur = cats.includes(st.o.fcat) ? st.o.fcat : "";
-      head("Achados", F.length ? `${pl(F.length, "achado", "achados")}, do mais ao menos relevante. Abra “Como foi medido” para ver a conta e a margem de dúvida.` : "", F.length ? `<div class="row">${field("Mostrar", "fcat", [["", "Todos os assuntos"], ...cats.map(c => [c, `${c} (${F.filter(f => f.cat === c).length})`])], cur)}</div>` : "").addEventListener("change", e => { st.o.fcat = e.target.value; render(); });
+      const h = head("Achados", F.length ? `${pl(F.length, "achado", "achados")}, do mais ao menos relevante. Abra “Como foi medido” para ver a conta e a margem de dúvida.` : "Leitura consolidada da base, com números, correlações e conclusões.", `<div class="row">${F.length ? field("Mostrar", "fcat", [["", "Todos os assuntos"], ...cats.map(c => [c, `${c} (${F.filter(f => f.cat === c).length})`])], cur) : ""}<button type="button" class="main" data-apresentacao>Modo apresentação</button></div>`);
+      h.addEventListener("change", e => { if (e.target.dataset.k === "fcat") { st.o.fcat = e.target.value; render(); } });
+      h.addEventListener("click", e => { const b = e.target.closest("[data-apresentacao]"); if (b) openPresentation(); });
       figures(t); resumo(t, F, Q);
       if (!F.length) node(`<div class="empty"><h3>Nenhum padrão forte o bastante</h3><p>Com ${lin(t.n)}, nada se destacou do acaso. Confira os tipos das colunas em Dados ou investigue por conta própria em Explorar.</p></div>`);
       F.filter(f => !cur || f.cat === cur).forEach((f, i) => {
@@ -441,12 +605,12 @@
     const s = node(`<section class="sheet"><div class="row" style="margin-top:0">${field("Comparar", "num", n, o.num)}${field("Entre grupos de", "cat", c, o.cat)}${field("Cruzar também com", "cat2", [["", "Sem cruzamento"], ...c.filter(x => x !== o.cat)], o.cat2)}</div></section>`); bind(s, o, () => render(true)); const nc = D.col(t, o.num), { groups, unit } = A.groupsOf(t, nc, D.col(t, o.cat)), ok = groups.filter(g => g.v.length >= 3), r = ok.length > 1 ? S.compareGroups(ok.map(g => g.v)) : null;
     s.insertAdjacentHTML("beforeend", `<div class="verdict"><p><strong>${!r ? "Não dá para testar: são necessários ao menos dois grupos com 3 valores." : r.p < 0.05 ? (r.omega2 >= .14 ? "Há diferença grande entre os grupos." : r.omega2 >= .06 ? "Há diferença moderada entre os grupos." : "Há diferença, mas pequena.") : "Não dá para afirmar que os grupos são diferentes."}</strong></p>${r ? `<p>${esc(o.cat)} acompanha ${pct(r.omega2, 1)} da variação de ${esc(o.num)}. Kruskal-Wallis ${A.pLabel(r.p)}, ANOVA ${A.pLabel(r.pAnova)}, ${num(r.n)} observações${unit ? `, contando cada unidade de ${esc(unit)} uma vez` : ""}.</p>` : ""}</div>`);
     const h = node(`<section class="sheet"></section>`), g = groups.slice(0, 25); C.card(h, { title: `${o.num} por ${o.cat}`, sub: groups.length > 25 ? `25 maiores medianas de ${groups.length} grupos` : "Caixa: metade central. Traço grosso: mediana", spec: { type: "box", groups: A.boxGroups(g, A.labelCol(t)), xLabel: o.num } }); if (o.cat2) { const x = makeChart(t, { type: "heat", num: o.num, agg: nc.agg === "sum" ? "median" : "mean", cat: o.cat, split: o.cat2 }); if (!x.error) C.card(node(`<section class="sheet"></section>`), x); }
-    pyBlock(main, "testes", "Testes extras com Python (opcional)", `Com o serviço local e o <code>scipy</code>, o Machado roda também a ANOVA clássica, o teste de Levene (variâncias iguais) e o de Shapiro-Wilk (normalidade) nos grupos de ${esc(o.cat)}. Servem para checar se as condições da ANOVA valem; o Kruskal-Wallis acima não depende delas.`, async saida => {
+    pyBlock(main, "testes", "Testes extras com Python (opcional)", `Com o serviço local e o <code>scipy</code>, o Marchado roda também a ANOVA clássica, o teste de Levene (variâncias iguais) e o de Shapiro-Wilk (normalidade) nos grupos de ${esc(o.cat)}. Servem para checar se as condições da ANOVA valem; o Kruskal-Wallis acima não depende delas.`, async saida => {
       const j = await Py.post("/testes", { grupos: ok.map(g => g.v) });
       if (j.erro) { saida.innerHTML = `<p class="notice err">${esc(j.erro)}${j.instalar ? ` Instale com: ${esc(j.instalar)}` : ""}</p>`; return; }
       const sh = j.shapiro || [], feitos = sh.filter(x => x.p !== null && x.p !== undefined), fora = feitos.filter(x => x.p < 0.05).length;
       saida.innerHTML = C.tableHTML({ head: ["Teste", "Estatística", "p", "Leitura"], rows: [
-        ["Kruskal-Wallis", j.kruskal && j.kruskal.H !== undefined ? num(j.kruskal.H) : "n/d", j.kruskal && j.kruskal.p !== undefined ? A.pLabel(j.kruskal.p) : "n/d", "não exige normalidade; é o que o Machado usa"],
+        ["Kruskal-Wallis", j.kruskal && j.kruskal.H !== undefined ? num(j.kruskal.H) : "n/d", j.kruskal && j.kruskal.p !== undefined ? A.pLabel(j.kruskal.p) : "n/d", "não exige normalidade; é o que o Marchado usa"],
         ["ANOVA", j.anova && j.anova.F !== undefined ? num(j.anova.F) : "n/d", j.anova && j.anova.p !== undefined ? A.pLabel(j.anova.p) : "n/d", "compara médias supondo normal e variâncias iguais"],
         ["Levene", j.levene && j.levene.W !== undefined ? num(j.levene.W) : "n/d", j.levene && j.levene.p !== undefined ? A.pLabel(j.levene.p) : "n/d", j.levene && j.levene.p < 0.05 ? "variâncias diferentes: prefira Kruskal-Wallis" : "variâncias compatíveis"],
         ["Shapiro-Wilk", feitos.length ? `${feitos.length} de ${sh.length} grupos` : "n/d", feitos.length ? `${fora} com p < 0,05` : "n/d", !feitos.length ? "grupos sem variação: o teste não se aplica" : fora ? "parte dos grupos não é normal: prefira Kruskal-Wallis" : "nada contra a normalidade"],
@@ -539,11 +703,11 @@
       };
       $("[data-meta]", gb).addEventListener("click", calc); $("#metaf", gb).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); calc(); } }); if (o.goal) calc();
       node(`<section class="sheet"><h3>Modelos testados</h3><p>Todos fizeram as mesmas ${num(f.tested)} previsões sobre o passado, sem ver o que vinha depois. O erro médio é a distância entre o previsto e o que de fato aconteceu.</p>${C.tableHTML({ head: ["Modelo", "Erro médio", "Erro médio em %"], rows: f.ranking.map(m => [m.name + (m.name === f.model ? " (escolhido)" : ""), num(m.mae), m.mape === null ? "n/d" : pct(m.mape, 1)]) })}</section>`);
-      pyBlock(main, "prever", "Modelo extra com Python (opcional)", `Se você tiver o serviço local rodando com <code>statsmodels</code>, o Machado ajusta também um SARIMAX sobre a mesma série e mostra a projeção dele ao lado desta. É um modelo com mais graus de liberdade que os oito testados aqui; vale como segunda opinião, não como veredito.`, async saida => {
+      pyBlock(main, "prever", "Modelo extra com Python (opcional)", `Se você tiver o serviço local rodando com <code>statsmodels</code>, o Marchado ajusta também um SARIMAX sobre a mesma série e mostra a projeção dele ao lado desta. É um modelo com mais graus de liberdade que os oito testados aqui; vale como segunda opinião, não como veredito.`, async saida => {
         const j = await Py.post("/prever", { serie: y, h: +o.h, sazonalidade: sea });
         if (j.erro) { saida.innerHTML = `<p class="notice err">${esc(j.erro)}${j.instalar ? ` Instale com: ${esc(j.instalar)}` : ""}</p>`; return; }
         saida.innerHTML = "";
-        C.card(saida, { title: `${nm}: ${j.modelo}`, sub: "Projeção do serviço local, para comparar com a daqui", spec: { type: "line", height: 300, fmt: mm ? mfmt(mm) : undefined, labels: [...at, ...fut].map(a => D.periodLabel(a, o.period)), split: H, band: { from: H - 1, skip: true, lo: [last, ...j.baixo], hi: [last, ...j.alto] }, series: [{ name: "Histórico", values: [...y, ...fut.map(() => null)], color: "var(--s1)" }, { name: "SARIMAX", values: [...y.map((v, i) => (i === H - 1 ? v : null)), ...j.valores], color: "var(--s3)" }, { name: "Previsão do Machado", values: [...y.map(() => null), ...f.values], color: "var(--hl)", dash: true, thin: true }] } });
+        C.card(saida, { title: `${nm}: ${j.modelo}`, sub: "Projeção do serviço local, para comparar com a daqui", spec: { type: "line", height: 300, fmt: mm ? mfmt(mm) : undefined, labels: [...at, ...fut].map(a => D.periodLabel(a, o.period)), split: H, band: { from: H - 1, skip: true, lo: [last, ...j.baixo], hi: [last, ...j.alto] }, series: [{ name: "Histórico", values: [...y, ...fut.map(() => null)], color: "var(--s1)" }, { name: "SARIMAX", values: [...y.map((v, i) => (i === H - 1 ? v : null)), ...j.valores], color: "var(--s3)" }, { name: "Previsão do Marchado", values: [...y.map(() => null), ...f.values], color: "var(--hl)", dash: true, thin: true }] } });
         saida.insertAdjacentHTML("beforeend", `<p class="hint">${esc(j.observacao || "")} AIC ${num(j.aic)}. Total previsto pelo SARIMAX: ${esc(V(S.sum(j.valores)))}, contra ${esc(V(tot))} aqui. Os dois saem do mesmo histórico: quando divergem muito, é sinal de que a série não dá para prever com confiança.</p>`);
       });
     });
@@ -608,7 +772,7 @@
 <header class="capa">
   <p class="kicker">Relatório de análise</p>
   <h1>${esc(origin(t))}</h1>
-  <p class="m">${lin(t.n)}, ${colu(t.cols.length)}${span ? `, de ${span}` : ""}. Gerado em ${today()} pelo Machado. Todo o cálculo foi feito no navegador de quem gerou: os dados não saíram da máquina.</p>
+  <p class="m">${lin(t.n)}, ${colu(t.cols.length)}${span ? `, de ${span}` : ""}. Gerado em ${today()} pelo Marchado. Todo o cálculo foi feito no navegador de quem gerou: os dados não saíram da máquina.</p>
   <button type="button" class="print" onclick="window.print()">Imprimir ou salvar em PDF</button>
 </header>
 ${sec(1, "O que estamos olhando", `
@@ -625,23 +789,23 @@ ${sec(4, "O que encontramos", F.length ? F.map((f, i) => `<article><p class="cat
 ${sec(5, "Qualidade dos dados", Q.length ? C.tableHTML({ head: ["Coluna", "Situação", "O que significa"], rows: Q.map(q => [q.col, q.what, q.text]) }) : "<p>Sem vazios relevantes, valores ilegíveis ou linhas repetidas.</p>")}
 ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<li>${esc(a)}</li>`).join("")}</ol>` : "<p>O próximo passo é trazer mais histórico ou mais colunas: com o que existe hoje, nada se destacou.</p>"}
   <p>O que este relatório não faz: não prova causa, só mede associação; não conhece promoções, contratos, feriados ou mudanças planejadas; e vale apenas para as linhas filtradas acima.</p>`)}
-<footer class="m">Machado: análise de dados no navegador. Cada achado traz o teste que o sustenta e a margem de dúvida. Para salvar em PDF, use Imprimir e escolha "Salvar como PDF".</footer>
+<footer class="m">Marchado: análise de dados no navegador. Cada achado traz o teste que o sustenta e a margem de dúvida. Para salvar em PDF, use Imprimir e escolha "Salvar como PDF".</footer>
 </body></html>`;
   }
   const out = (c, v) => (v === null ? null : c.kind === "date" ? D.fmtDate(v) : v), matrix = t => [t.cols.map(c => c.name), ...Array.from({ length: t.n }, (_, i) => t.cols.map(c => out(c, c.values[i])))];
   V.exportar = function () {
     if (!need()) return; const t = ds(); head("Exportar", `Sai exatamente o que está sendo analisado: ${esc(origin(t))}, ${lin(t.n)}${st.filters.length ? `, com ${pl(st.filters.length, "filtro", "filtros")}` : ""}.`); const L = [["abrir", "Relatório para PDF", "A história dos dados em uma página: o que são as colunas, como as tabelas se ligam, como o conjunto foi preparado, os achados com gráficos e as conclusões. Abre em outra aba já pronto para o botão Imprimir, onde o navegador salva em PDF.", "Abrir relatório"], ["report", "Relatório em arquivo", "O mesmo relatório, salvo como página HTML que abre em qualquer navegador, sem internet.", "Baixar relatório"], ["xlsx", "Planilha Excel", "Abas com os dados combinados, os achados, o resumo das colunas e os registros fora do padrão.", "Baixar Excel"], ["csv", "Dados em CSV", "Só a tabela combinada, com ponto e vírgula e vírgula decimal, pronta para o Excel brasileiro.", "Baixar CSV"], ["json", "Resultados em JSON", "Achados, correlações, resumo e ligações, para outro sistema ler.", "Baixar JSON"]];
-    node(`<section class="sheet"><ul class="out">${L.map(([k, a, b, c]) => `<li><div><h3>${a}</h3><p>${b}</p></div><button type="button" data-x="${k}">${c}</button></li>`).join("")}</ul></section>`).addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (!b) return; const k = b.dataset.x, f = `machado-${stamp()}`; b.disabled = true; setTimeout(() => { try {
+    node(`<section class="sheet"><ul class="out">${L.map(([k, a, b, c]) => `<li><div><h3>${a}</h3><p>${b}</p></div><button type="button" data-x="${k}">${c}</button></li>`).join("")}</ul></section>`).addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (!b) return; const k = b.dataset.x, f = `marchado-${stamp()}`; b.disabled = true; setTimeout(() => { try {
       if (k === "abrir") { const w = open("", "_blank"); if (!w) notice("O navegador bloqueou a nova aba. Libere a janela para este site ou use Baixar relatório.", true); else { w.document.write(report(t)); w.document.close(); w.document.title = `Relatório: ${origin(t)}`; } }
       if (k === "report") C.save(`${f}.html`, report(t), "text/html;charset=utf-8"); if (k === "csv") C.save(`${f}.csv`, "\ufeff" + Papa.unparse(matrix(t).map(r => r.map(v => (typeof v === "number" ? String(v).replace(".", ",") : v))), { delimiter: ";", escapeFormulae: true }), "text/csv;charset=utf-8");
       if (k === "json") { const c = memo(t, "cor", () => A.correlations(t)); C.save(`${f}.json`, JSON.stringify({ fonte: origin(t), linhas: t.n, filtros: st.filters, ligacoes: st.rels.filter(r => r.on).map(r => ({ de: T(r.a).name, para: T(r.b).name, colunas: r.pairs })), colunas: t.cols.map(c => ({ nome: c.name, tipo: D.ROLES[c.role], distintos: c.unique, vazios: c.missing })), resumo: Object.fromEntries(A.nums(t).map(c => [c.name, S.describe(A.unitValues(c).v)])), correlacoes: c.valid.map(({ a, b, r, rho, p, q, n, derived }) => ({ a, b, pearson: r, spearman: rho, p, q, n, derivada: derived })), achados: memo(t, "find", () => A.findings(t)).map(({ chart, ...r }) => r), qualidade: A.quality(t) }, null, 2), "application/json"); }
-      if (k === "xlsx") { const wb = XLSX.utils.book_new(), add = (n, m) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(m), n); add("Achados", [["Assunto", "Achado", "Explicação", "O que fazer", "Como foi medido"], ...memo(t, "find", () => A.findings(t)).map(x => [x.cat, x.title, x.text, x.act, x.how])]); add("Dados", matrix(t)); add("Dicionário", [["Coluna", "Tipo", "Agregação padrão", "Preenchido", "Distintos", "Valores", "Exemplos", "Cuidado ao usar"], ...Dc.columns(t, { derived: memo(t, "cor", () => A.correlations(t)).valid.filter(p => p.derived).map(p => p.b), tables: st.tables }).map(c => [c.nome, c.tipo, c.calculo, c.preenchido, c.distintos, c.faixa, c.exemplos.join("; "), c.cuidado]), [], ["Como ler esta aba"], ["Cada linha descreve uma coluna da aba Dados: o que ela guarda, quanto dela está preenchido, a faixa dos valores e o cuidado que ela pede."], ["Agregação padrão é a conta que o Machado usa ao agrupar: soma para valores que se acumulam, média para notas, taxas e percentuais."], ["Coluna marcada como razão ou percentual não se soma: para dividir totais, crie uma medida (soma de A dividida pela soma de B)."], ...(st.rels.filter(r => r.on).length ? [[], ["Ligações entre tabelas"], ...Dc.relations(st.tables, st.rels).map(x => [x])] : []), ...(st.filters.length ? [[], ["Filtros aplicados"], [filt()]] : [])]); add("Resumo", [["Coluna", "Valores", "Soma", "Média", "Mediana", "Desvio", "Mínimo", "Máximo"], ...A.nums(t).map(c => { const d = S.describe(A.unitValues(c).v); return [c.name, d.n, d.sum, d.mean, d.median, d.sd, d.min, d.max]; })]); const an = memo(t, "anom", () => A.anomalies(t)); add("Fora do padrão", [[an.labelName, "Linha de dados", "Motivo"], ...an.rows.map(r => [r.label, r.i + 1, r.why.join("; ")])]); C.save(`${f}.xlsx`, new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })]), ""); } notice("Arquivo gerado. Procure na pasta de downloads."); } catch (x) { console.error(x); notice(`Não foi possível gerar o arquivo: ${x.message}.`, true); } b.disabled = false; }, 30); });
+      if (k === "xlsx") { const wb = XLSX.utils.book_new(), add = (n, m) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(m), n); add("Achados", [["Assunto", "Achado", "Explicação", "O que fazer", "Como foi medido"], ...memo(t, "find", () => A.findings(t)).map(x => [x.cat, x.title, x.text, x.act, x.how])]); add("Dados", matrix(t)); add("Dicionário", [["Coluna", "Tipo", "Agregação padrão", "Preenchido", "Distintos", "Valores", "Exemplos", "Cuidado ao usar"], ...Dc.columns(t, { derived: memo(t, "cor", () => A.correlations(t)).valid.filter(p => p.derived).map(p => p.b), tables: st.tables }).map(c => [c.nome, c.tipo, c.calculo, c.preenchido, c.distintos, c.faixa, c.exemplos.join("; "), c.cuidado]), [], ["Como ler esta aba"], ["Cada linha descreve uma coluna da aba Dados: o que ela guarda, quanto dela está preenchido, a faixa dos valores e o cuidado que ela pede."], ["Agregação padrão é a conta que o Marchado usa ao agrupar: soma para valores que se acumulam, média para notas, taxas e percentuais."], ["Coluna marcada como razão ou percentual não se soma: para dividir totais, crie uma medida (soma de A dividida pela soma de B)."], ...(st.rels.filter(r => r.on).length ? [[], ["Ligações entre tabelas"], ...Dc.relations(st.tables, st.rels).map(x => [x])] : []), ...(st.filters.length ? [[], ["Filtros aplicados"], [filt()]] : [])]); add("Resumo", [["Coluna", "Valores", "Soma", "Média", "Mediana", "Desvio", "Mínimo", "Máximo"], ...A.nums(t).map(c => { const d = S.describe(A.unitValues(c).v); return [c.name, d.n, d.sum, d.mean, d.median, d.sd, d.min, d.max]; })]); const an = memo(t, "anom", () => A.anomalies(t)); add("Fora do padrão", [[an.labelName, "Linha de dados", "Motivo"], ...an.rows.map(r => [r.label, r.i + 1, r.why.join("; ")])]); C.save(`${f}.xlsx`, new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })]), ""); } notice("Arquivo gerado. Procure na pasta de downloads."); } catch (x) { console.error(x); notice(`Não foi possível gerar o arquivo: ${x.message}.`, true); } b.disabled = false; }, 30); });
   };
 
   /** Leitura direta do SQL Server pelo serviço local em Python. Opcional: sem o serviço, a seção só explica como ligar. */
   function sqlBlock() {
     const s = node(`<section class="sheet"><h3>Trazer dados do SQL Server (opcional)</h3>
-      <p>Com o serviço local do Python ligado com <code>--permitir-sql</code> e o <code>pyodbc</code> instalado, o Machado executa uma consulta de leitura e traz o resultado como mais uma tabela. A conexão é entre o seu computador e o seu banco: nada passa por servidor nenhum.</p>
+      <p>Com o serviço local do Python ligado com <code>--permitir-sql</code> e o <code>pyodbc</code> instalado, o Marchado executa uma consulta de leitura e traz o resultado como mais uma tabela. A conexão é entre o seu computador e o seu banco: nada passa por servidor nenhum.</p>
       <p class="hint" data-estado>Procurando o serviço local.</p>
       <div data-form hidden>
         <div class="row"><div class="f" style="flex:1 1 100%"><label for="sqlc">String de conexão</label><input id="sqlc" type="text" placeholder="Driver={ODBC Driver 18 for SQL Server};Server=servidor;Database=base;UID=usuario;PWD=senha;TrustServerCertificate=yes"></div></div>
@@ -649,7 +813,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
         <div class="row"><div class="f"><label for="sqln">Nome da tabela</label><input id="sqln" type="text" value="consulta"></div><button type="button" class="main" data-run>Trazer dados</button><span class="hint">A conexão e a consulta ficam só nesta página; nada é salvo.</span></div>
       </div><div data-out></div></section>`);
     const est = $("[data-estado]", s), form = $("[data-form]", s), out = $("[data-out]", s);
-    const ajuda = `<details><summary>Como ligar</summary><p>Na pasta do Machado: <code>python3 python/machado_servico.py --permitir-sql</code>. Precisa do <code>pyodbc</code> (<code>pip install pyodbc</code>) e do driver ODBC da Microsoft instalado. Só consultas que começam com SELECT ou WITH são aceitas.</p></details>`;
+    const ajuda = `<details><summary>Como ligar</summary><p>Na pasta do Marchado: <code>python3 python/machado_servico.py --permitir-sql</code>. Precisa do <code>pyodbc</code> (<code>pip install pyodbc</code>) e do driver ODBC da Microsoft instalado. Só consultas que começam com SELECT ou WITH são aceitas.</p></details>`;
     Py.check().then(st => {
       if (!st) { est.textContent = "Serviço Python não encontrado. Enquanto isso, exporte o resultado da consulta em CSV ou Excel e solte aqui."; out.innerHTML = ajuda; return; }
       if (!st.sql) { est.textContent = `Serviço no ar (Python ${st.python}), mas iniciado sem --permitir-sql.`; out.innerHTML = ajuda; return; }
@@ -694,8 +858,8 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
       const L = st && st.bibliotecas ? Object.entries(st.bibliotecas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`) : [];
       return L.length ? L.join(", ") : "nenhuma extra";
     };
-    const ajudaHTML = () => `<details><summary>Como ligar o Machado com Python nesta máquina</summary>
-      <p>O navegador não pode abrir programas do seu computador sozinho. Para rodar o site e o serviço Python juntos em um comando, execute na pasta do Machado:</p>
+    const ajudaHTML = () => `<details><summary>Como ligar o Marchado com Python nesta máquina</summary>
+      <p>O navegador não pode abrir programas do seu computador sozinho. Para rodar o site e o serviço Python juntos em um comando, execute na pasta do Marchado:</p>
       <div class="row">${cmdCopiar("python3 machado.py")}</div>
       <p>Se você já abriu o site de outro jeito e quer ligar só o serviço Python:</p>
       <div class="row">${cmdCopiar("python3 python/machado_servico.py")}</div>
@@ -772,15 +936,15 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
   }
 
   /* ---------- Levar para uma IA ---------- */
-  const IAK = "machado-ia";
-  const iaCfg = () => { try { return JSON.parse(localStorage.getItem(IAK)) || {}; } catch { return {}; } };
+  const IAK = "marchado-ia";
+  const iaCfg = () => { try { return JSON.parse(localStorage.getItem(IAK) || localStorage.getItem("machado-ia")) || {}; } catch { return {}; } };
   V.ia = function () {
     if (!need()) return; const t = ds();
     const o = (st.ia = st.ia || { tarefa: "achados", limit: 2000, resposta: "" });
     if (!o.clear) o.clear = new Set(Cod.suggestClear(t));
     o.clear = new Set([...o.clear].filter(n => D.col(t, n)));
     const cfg = { ...IA.PROVIDERS[iaCfg().provider] ? iaCfg() : { provider: "deepseek" }, ...(o.cfg || {}) };
-    head("Levar para uma IA", "O Machado prepara um pacote com os seus dados, troca por códigos o que você não quiser mostrar e explica para a IA o que é cada coluna. A resposta volta aqui e os códigos viram de novo os nomes de verdade.");
+    head("Levar para uma IA", "O Marchado prepara um pacote com os seus dados, troca por códigos o que você não quiser mostrar e explica para a IA o que é cada coluna. A resposta volta aqui e os códigos viram de novo os nomes de verdade.");
 
     /* 1. o que sai em claro */
     const s1 = node(`<section class="sheet"><h3>1. O que sai em claro</h3>
@@ -813,7 +977,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     paintPack();
     bind(s2, o, () => { paintPack(); });
     s2.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return; const f = `machado-${stamp()}`;
+      const b = e.target.closest("button"); if (!b) return; const f = `marchado-${stamp()}`;
       if (b.hasAttribute("data-dl")) C.save(`${f}-para-ia.json`, JSON.stringify(B.pack, null, 2), "application/json");
       if (b.hasAttribute("data-key")) C.save(`${f}-chave.json`, Cod.keyFile(B.enc.rev), "application/json");
       if (b.hasAttribute("data-copy")) navigator.clipboard.writeText(B.prompt).then(() => notice("Pacote copiado. Cole na conversa com a IA."), () => notice("O navegador não deixou copiar. Use Baixar pacote.", true));
@@ -821,7 +985,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
 
     /* 3. envio direto */
     const s3 = node(`<section class="sheet"><h3>3. Enviar pela API (opcional)</h3>
-      <p>Se você tem uma chave de API, o Machado envia o pacote e traz a resposta sozinho. A chave fica guardada só neste navegador e nunca entra no pacote. <strong>Ao enviar, os dados do pacote saem da sua máquina para o provedor escolhido.</strong></p>
+      <p>Se você tem uma chave de API, o Marchado envia o pacote e traz a resposta sozinho. A chave fica guardada só neste navegador e nunca entra no pacote. <strong>Ao enviar, os dados do pacote saem da sua máquina para o provedor escolhido.</strong></p>
       <div class="row">${field("Provedor", "provider", Object.entries(IA.PROVIDERS).map(([k, p]) => [k, p.name]), cfg.provider)}<div class="f"><label for="iam">Modelo</label><input id="iam" type="text" value="${esc(cfg.model || IA.PROVIDERS[cfg.provider].model)}"></div><div class="f"><label for="iak">Chave</label><input id="iak" type="password" autocomplete="off" value="${esc(cfg.key || "")}" placeholder="cole a chave aqui"></div></div>
       <div class="row"><label><input type="checkbox" id="iasave"${cfg.key ? " checked" : ""}> Guardar chave e modelo neste navegador</label></div>
       <div class="row"><button type="button" class="main" data-send>Enviar para a IA</button><span class="hint" data-st>A chave sai de <span data-site>${esc(IA.PROVIDERS[cfg.provider].site)}</span>.</span></div></section>`);
@@ -842,7 +1006,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     if (!Array.isArray(o.arquivos)) o.arquivos = [];
     if (o.ensinarIA === undefined) o.ensinarIA = true;
     const s4 = node(`<section class="sheet"><h3>4. Trazer a resposta de volta</h3>
-      <p>Cole o que a IA respondeu ou envie arquivos (CSV, Excel, HTML, JSON, Python, Markdown e outros textos). O Machado troca cada código pelo valor de verdade, mantém a estrutura do arquivo e libera o download. Nada do que você colar ou enviar sai desta página.</p>
+      <p>Cole o que a IA respondeu ou envie arquivos (CSV, Excel, HTML, JSON, Python, Markdown e outros textos). O Marchado troca cada código pelo valor de verdade, mantém a estrutura do arquivo e libera o download. Nada do que você colar ou enviar sai desta página.</p>
       <div class="row" style="margin:6px 0 12px"><label><input type="checkbox" data-ensina4${o.ensinarIA ? " checked" : ""}> Ensinar o Analista com os padrões das respostas e arquivos decodificados</label></div>
       <div class="drop compact" data-drop4>
         <div class="row">
@@ -922,7 +1086,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
            ${Array.isArray(j.riscos) && j.riscos.length ? `<section class="sheet"><h3>Riscos apontados</h3><ul>${j.riscos.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
            ${Array.isArray(j.perguntas) && j.perguntas.length ? `<section class="sheet"><h3>Perguntas sugeridas</h3><ul>${j.perguntas.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}`
         : `<pre class="code">${esc(dec)}</pre>`)
-        + `<p class="hint">O que a IA escreveu é leitura dela, não cálculo do Machado. Confira cada número nas telas de Achados e Análises antes de usar.</p>`;
+        + `<p class="hint">O que a IA escreveu é leitura dela, não cálculo do Marchado. Confira cada número nas telas de Achados e Análises antes de usar.</p>`;
     }
     s4.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; const txt = $("#iaresp", s4).value;
@@ -976,7 +1140,7 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
   function render(keep) {
     const { view, sub: s } = route(), y = scrollY, act = document.activeElement, ak = act && main.contains(act) && act.dataset.k, same = view + "/" + (s || "") === lastView; $$(".top nav a").forEach(a => (a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"))); const nav = $(".top nav"), tab = $("[aria-current]", nav); nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
     main.style.minHeight = same ? main.offsetHeight + "px" : ""; main.innerHTML = ""; try { contextBar(view); V[view](s); } catch (e) { console.error(e); node(`<div class="notice err">Algo deu errado ao montar esta tela: ${esc(e.message)}. Seus dados continuam carregados.</div>`); }
-    document.title = `${$(`.top nav a[href="#${view}"]`).textContent}: Machado`; if (same) { scrollTo(0, y); if (ak) { const f = $(`[data-k="${ak}"]`, main); if (f) f.focus({ preventScroll: true }); } setTimeout(() => (main.style.minHeight = ""), 400); } else scrollTo(0, 0); lastView = view + "/" + (s || "");
+    document.title = `${$(`.top nav a[href="#${view}"]`).textContent}: Marchado`; if (same) { scrollTo(0, y); if (ak) { const f = $(`[data-k="${ak}"]`, main); if (f) f.focus({ preventScroll: true }); } setTimeout(() => (main.style.minHeight = ""), 400); } else scrollTo(0, 0); lastView = view + "/" + (s || "");
   }
   addEventListener("hashchange", () => { if (location.hash === "#conteudo") { main.focus(); return; } if (Date.now() - noticeAt > 600) notice(""); render(); });
   /* Mantém a barra de contexto sempre colada logo abaixo do topo congelado em qualquer largura de tela. */
@@ -987,5 +1151,5 @@ ${sec(6, "Conclusões e próximos passos", `${F.length ? `<ol>${acts.map(a => `<
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(syncTopH).observe(topBar);
     addEventListener("resize", syncTopH);
   }
-  const btn = $("#tema"), root = document.documentElement, sync = () => (btn.textContent = root.dataset.theme === "dark" ? "Tema claro" : "Tema escuro"); btn.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("machado-tema", root.dataset.theme); } catch {} sync(); }); sync(); render();
+  const btn = $("#tema"), root = document.documentElement, sync = () => (btn.textContent = root.dataset.theme === "dark" ? "Tema claro" : "Tema escuro"); btn.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("marchado-tema", root.dataset.theme); } catch {} sync(); }); sync(); render();
 })();

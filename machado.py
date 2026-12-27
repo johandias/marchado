@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Inicia o Machado (site + serviço Python opcional) em um único comando.
+Inicia o Marchado (site + serviço Python opcional) em um único comando.
 
 Uso:
     python3 machado.py                  # abre o site e o serviço Python local
@@ -24,7 +24,7 @@ RAIZ = Path(__file__).resolve().parent
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
-    """Serve os arquivos do Machado com Cache-Control desativado para uso local."""
+    """Serve os arquivos do Marchado com Cache-Control desativado para uso local."""
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -53,7 +53,7 @@ def iniciar_servico_python(porta_site, porta_py, permitir_sql):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Inicia o Machado localmente (site + Python opcional).")
+    p = argparse.ArgumentParser(description="Inicia o Marchado localmente (site + Python opcional).")
     p.add_argument("--porta", type=int, default=8787, help="porta do site (padrão: 8787)")
     p.add_argument("--porta-python", type=int, default=8799, help="porta do serviço Python (padrão: 8799)")
     p.add_argument("--sem-python", action="store_true", help="sobe apenas o site, sem iniciar o serviço Python")
@@ -89,7 +89,7 @@ def main():
         print("Serviço Python: desativado (--sem-python).")
 
     url = f"http://127.0.0.1:{args.porta}"
-    print(f"Machado aberto em: {url}")
+    print(f"Marchado aberto em: {url}")
     print("Tudo roda localmente em 127.0.0.1. Pressione Ctrl+C para encerrar.")
 
     if not args.nao_abrir:
@@ -98,7 +98,7 @@ def main():
     try:
         srv_site.serve_forever()
     except KeyboardInterrupt:
-        print("\nEncerrando Machado...")
+        print("\nEncerrando Marchado...")
     finally:
         if srv_py is not None:
             srv_py.shutdown()
